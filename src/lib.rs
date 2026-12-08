@@ -116,6 +116,46 @@ enum OpCode {
     Finish,
 }
 
+#[repr(u8)]
+enum RawOpCode {
+    Placeholder = 0u8,
+    PushImmediate = 1u8,
+    Swap = 2u8,
+    Rot = 3u8,
+    CheckSuspend = 4u8,
+    CheckDynamicSuspend = 5u8,
+    Invoke = 6u8,
+    Finish = 7u8,
+}
+
+fn opcode_pack(opcode: OpCode, into: &mut Vec<u8>) {
+    match opcode {
+        OpCode::Placeholder => into.push(RawOpCode::Placeholder as u8),
+        OpCode::PushImmediate(c) => {
+            into.push(RawOpCode::PushImmediate as u8);
+            let combinator_bytes = unsafe {
+                std::slice::from_raw_parts(
+                    &c as *const Combinator as *const u8,
+                    std::mem::size_of::<Combinator>(),
+                )
+            };
+            into.extend(combinator_bytes);
+        }
+        OpCode::Swap => into.push(RawOpCode::Swap as u8),
+        OpCode::Rot => into.push(RawOpCode::Rot as u8),
+        OpCode::CheckSuspend(offset) => {
+            into.push(RawOpCode::CheckSuspend as u8);
+            into.extend(&offset.to_ne_bytes());
+        },
+        OpCode::CheckDynamicSuspend(offset) => {
+            into.push(RawOpCode::CheckDynamicSuspend as u8);
+            into.extend(&offset.to_ne_bytes());
+        }
+        OpCode::Invoke => into.push(RawOpCode::Invoke as u8),
+        OpCode::Finish => into.push(RawOpCode::Finish as u8),
+    }
+}
+
 const S2_START: usize = 0;
 const S2_LEN: usize = 5;
 const S2_END: usize = S2_START + S2_LEN;
